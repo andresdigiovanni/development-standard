@@ -13,26 +13,23 @@ Linux or macOS, with Bash 3.2 or later, Git 2.23 or later and GNU Make.
 
 ## Install
 
-Get the tool once per computer:
+Run this inside the repository that you want to set up, new or existing:
 
 ```sh
-git clone https://github.com/andresdigiovanni/development-standard ~/.development-standard
-mkdir -p ~/.local/bin
-ln -s ~/.development-standard/.standard/bin/devstd ~/.local/bin/devstd
+curl -fsSL https://raw.githubusercontent.com/andresdigiovanni/development-standard/main/install.sh | bash
 ```
 
-Then, in each project, new or existing:
+It only changes that repository: nothing is installed on your computer. To see
+what it would do first, or to pass other options:
 
 ```sh
-devstd init --dry-run   # see what would change
-devstd init
-make setup              # install the Git hooks
+curl -fsSL https://raw.githubusercontent.com/andresdigiovanni/development-standard/main/install.sh | bash -s -- --dry-run
 ```
 
-`init` never overwrites your files. It copies the tool to `.standard/`, which you
-commit, so that CI and everyone who clones the project use the same version
-without installing anything. They only need to run `make setup`, because Git
-does not copy hooks when it clones.
+It never overwrites your files. It adds the tool in `.standard/`, the `make`
+targets, a changelog, a CI workflow and the Git hooks. Commit the new files, so
+that CI and everyone who clones the project use the same version. After cloning,
+they have to run `make setup` once, because Git does not copy hooks.
 
 Your project has to define two targets. Until it does, they fail:
 
@@ -82,12 +79,12 @@ create a tag, so they do not run it.
 ## Settings
 
 They are in `.standard/config`, with a comment on each one. To migrate a project
-gradually, use `devstd init --mode warn`, which reports without blocking.
+gradually, install with `--mode warn`, which reports without blocking.
 
 ## CI
 
-`init` adds a workflow for GitHub or Bitbucket, according to your remote. Use
-`--ci github`, `--ci bitbucket` or `--ci none` to choose. With any other provider,
+The installer adds a workflow for GitHub or Bitbucket, according to your remote.
+Use `--ci github`, `--ci bitbucket` or `--ci none` to choose. With any other provider,
 fetch the full history and run:
 
 ```sh

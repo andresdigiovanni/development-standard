@@ -101,3 +101,44 @@ load helper
   run git commit --allow-empty -m "whatever"
   [ "$status" -eq 0 ]
 }
+
+@test "init installs the hooks, and existing ones do not stop it" {
+  mkdir -p .git/hooks
+  echo '#!/bin/sh' >.git/hooks/pre-push
+  run "$DEVSTD" init
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  [ -x .git/hooks/commit-msg ]
+  [ "$(cat .git/hooks/pre-push)" = '#!/bin/sh' ]
+  contains "pre-push: .standard/bin/devstd hook pre-push"
+}
+
+@test "install.sh sets up only the repository, from the latest release" {
+  mkdir ../source ../tmp && cp -RP "$SOURCE_ROOT/.standard" "$SOURCE_ROOT/STANDARD.md" ../source/
+  (
+    cd ../source && git init -q
+    for version in 1.9.0 1.10.0; do
+      echo "$version" >.standard/VERSION
+      git add . && git commit -qm "feat: $version" && git tag "v$version"
+    done
+    echo unreleased >.standard/VERSION && git commit -qam "feat: next"
+  )
+  export DEVSTD_SOURCE="$BATS_TEST_TMPDIR/source" TMPDIR="$BATS_TEST_TMPDIR/tmp"
+  run bash -s -- --dry-run <"$SOURCE_ROOT/install.sh"
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  [ -z "$(git status --porcelain)" ] && [ ! -e .git/hooks/commit-msg ]
+
+  run bash -s -- --mode warn <"$SOURCE_ROOT/install.sh"
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  [ "$(cat .standard/VERSION)" = 1.10.0 ]
+  grep -q '^mode=warn' .standard/config
+  grep -q "^source=$DEVSTD_SOURCE" .standard/config
+  [ -x .git/hooks/commit-msg ]
+  [ -z "$(ls -A "$TMPDIR")" ]
+}
+
+@test "install.sh needs a repository" {
+  mkdir ../plain && cd ../plain
+  run bash "$SOURCE_ROOT/install.sh"
+  [ "$status" -ne 0 ]
+  contains "inside a Git repository"
+}

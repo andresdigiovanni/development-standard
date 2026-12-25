@@ -59,15 +59,19 @@ cmd_init() {
     bitbucket) install_template bitbucket.yml bitbucket-pipelines.yml "$main" ;;
     none) info "no CI file added; in your provider, run: .standard/bin/devstd ci" ;;
   esac
+  if plan "install the Git hooks in this clone"; then
+    # In a subshell: existing hooks must not stop the installation.
+    (cmd_setup) || warn "the rest is installed; run make setup once the hooks are integrated"
+  fi
   [ -z "$DRY_RUN" ] || return 0
 
   info ""
   info "${GREEN}Installed development-standard $(cat .standard/VERSION)${RESET}"
   info "Next steps:"
   info "  1. Make sure that 'make check' and 'make test' work"
-  info "  2. Run 'make setup' to install the hooks; so must everyone who clones the project"
-  info "  3. Review and commit the new files"
-  info "  4. Run '.standard/bin/devstd doctor' to see what is missing"
+  info "  2. Review and commit the new files"
+  info "  3. Run '.standard/bin/devstd doctor' to see what is missing"
+  info "Everyone else who clones the project has to run 'make setup' once"
 }
 
 detect_main() {

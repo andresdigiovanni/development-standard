@@ -5,7 +5,7 @@ BATS ?= $(shell command -v bats || echo npx --yes bats)
 .PHONY: check test test-bash3
 
 check:
-	$(SHELLCHECK) .standard/bin/devstd .standard/lib/*.sh
+	$(SHELLCHECK) install.sh .standard/bin/devstd .standard/lib/*.sh
 
 test:
 	$(BATS) tests
