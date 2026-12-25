@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.2.0 - 2026-12-25
+
+### Features
+
+- set up a repository with a single command (c131cde)
+
 ## v0.1.0 - 2026-12-25
 
 ### Features
