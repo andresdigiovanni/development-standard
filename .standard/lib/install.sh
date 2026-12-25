@@ -230,8 +230,9 @@ cmd_sync() {
   local old
   require_project
   [ "$DEVSTD_HOME" != "$(pwd -P)/.standard" ] || die "_sync is internal; use update"
-  [ ! -e .standard.new ] && [ ! -e .standard.old ] ||
+  if [ -e .standard.new ] || [ -e .standard.old ]; then
     die "an earlier update left .standard.new or .standard.old; review and remove them"
+  fi
   old=$(cat .standard/VERSION)
   copy_tool .standard.new
   cp .standard/config .standard.new/config

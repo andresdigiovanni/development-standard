@@ -40,7 +40,7 @@ need_value() { [ $# -ge 2 ] || die "$1 needs a value"; }
 enter_repo() {
   local root
   root=$(git rev-parse --show-toplevel 2>/dev/null) || die "not inside a Git repository"
-  cd "$root"
+  cd "$root" || die "cannot enter $root"
 }
 
 require_project() {
