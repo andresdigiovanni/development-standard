@@ -1,0 +1,123 @@
+# development-standard
+
+Install a development standard in any Git repository, whatever its language or
+CI provider: conventional commits, semantic versions, a generated changelog and
+the same `make` targets in every project.
+
+The rules are in [STANDARD.md](STANDARD.md). `devstd` is the tool that installs
+and checks them.
+
+## Requirements
+
+Linux or macOS, with Bash 3.2 or later, Git 2.23 or later and GNU Make.
+
+## Install
+
+Get the tool once per computer:
+
+```sh
+git clone https://github.com/andresdigiovanni/development-standard ~/.development-standard
+mkdir -p ~/.local/bin
+ln -s ~/.development-standard/.standard/bin/devstd ~/.local/bin/devstd
+```
+
+Then, in each project, new or existing:
+
+```sh
+devstd init --dry-run   # see what would change
+devstd init
+make setup              # install the Git hooks
+```
+
+`init` never overwrites your files. It copies the tool to `.standard/`, which you
+commit, so that CI and everyone who clones the project use the same version
+without installing anything. They only need to run `make setup`, because Git
+does not copy hooks when it clones.
+
+Your project has to define two targets. Until it does, they fail:
+
+```make
+check:   # fast: formatting and linting
+	npm run lint
+test:
+	npm test
+```
+
+## Daily use
+
+| Command | Purpose |
+|---|---|
+| `make commit` | Write a commit message step by step |
+| `make release` | Release the next version |
+| `make release PRE=rc` | Tag a prerelease: `alpha`, `beta` or `rc` |
+| `make release TO=1.0.0` | Release a specific version |
+| `make publish` | Tag a release that was merged through a pull request |
+| `.standard/bin/devstd doctor` | See which rules the project follows |
+| `.standard/bin/devstd update` | Update the tool |
+| `.standard/bin/devstd uninstall` | Remove the tool |
+
+| Hook | Checks |
+|---|---|
+| `pre-commit` | `make check`, secrets, conflict markers and large files |
+| `commit-msg` | Conventional commit message |
+| `pre-push` | `make test` and tags |
+
+`pre-push` tests your working tree, which can differ from the commits you push.
+The secret check only knows common key formats, so it does not replace a
+dedicated scanner.
+
+## Releases
+
+`make release` calculates the version from the commits, runs the checks, opens
+the changelog entry in your editor and asks before it pushes anything.
+
+- With `release_mode=direct`, it pushes the commit and the tag to the main
+  branch.
+- With `release_mode=pr`, for protected branches, it pushes `release/vX.Y.Z`.
+  Merge it through a pull request and run `make publish`.
+
+Set `version_command` to update files such as `package.json`. Prereleases only
+create a tag, so they do not run it.
+
+## Settings
+
+They are in `.standard/config`, with a comment on each one. To migrate a project
+gradually, use `devstd init --mode warn`, which reports without blocking.
+
+## CI
+
+`init` adds a workflow for GitHub or Bitbucket, according to your remote. Use
+`--ci github`, `--ci bitbucket` or `--ci none` to choose. With any other provider,
+fetch the full history and run:
+
+```sh
+.standard/bin/devstd ci --base <target branch or commit>
+```
+
+To make the checks mandatory, require them in the branch protection settings of
+your provider.
+
+## Badge
+
+```md
+[![development-standard](https://img.shields.io/badge/development--standard-compliant-brightgreen)](https://github.com/andresdigiovanni/development-standard)
+```
+
+## Development
+
+The source of the tool is `.standard/`, so this project uses the version that it
+contains.
+
+```sh
+make setup
+make check
+make test
+make test-bash3   # Bash 3.2 in Docker
+```
+
+`make check` and `make test` use ShellCheck and Bats, or Docker and npx if they
+are not installed.
+
+## License
+
+[MIT](LICENSE)

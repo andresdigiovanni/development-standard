@@ -1,0 +1,4 @@
+# The libraries share variables, but ShellCheck looks at each file on its own.
+disable=SC2034
+# False positive: "patch" is a version increment here, not the command.
+disable=SC2209
