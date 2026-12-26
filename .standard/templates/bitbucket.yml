@@ -11,10 +11,12 @@ pipelines:
           name: Standard
           script:
             - git fetch origin "$BITBUCKET_PR_DESTINATION_BRANCH"
+            # Install here whatever "make check" and "make test" need.
             - .standard/bin/devstd ci --base FETCH_HEAD
   branches:
     "@MAIN@":
       - step:
           name: Standard
           script:
+            # Install here whatever "make check" and "make test" need.
             - .standard/bin/devstd ci
