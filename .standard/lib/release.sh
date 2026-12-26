@@ -84,6 +84,26 @@ insert_changelog() { # SECTION_FILE
   rm -f "${output:?}"
 }
 
+# Print the entries of a hand-written "Unreleased" section.
+unreleased_entries() {
+  [ -f CHANGELOG.md ] || return 0
+  LC_ALL=C awk '
+    /^## / { found = (tolower($0) ~ /^## *\[?unreleased/); next }
+    /^\[[^]]*\]: / { next }
+    found && !/^#/ && /[^ \t\r]/ { print }' CHANGELOG.md
+}
+
+# RELEASE-8, without depending on the CI provider: CI has not seen a commit that
+# was never pushed.
+check_pushed() {
+  local remote count
+  has_remote || return 0
+  remote=$(config remote origin)
+  count=$(git rev-list --count HEAD --not --remotes="$remote")
+  [ "$count" -eq 0 ] ||
+    notice RELEASE-8 "$count commit(s) are not in $remote yet, so CI has not checked them"
+}
+
 edit_notes() { # FILE
   local editor
   editor=$(git var GIT_EDITOR) || die "no editor configured"
@@ -178,6 +198,9 @@ cmd_release() {
   info ""
   info "$NOTES"
   info ""
+  if [ -z "$pre" ] && [ -n "$(unreleased_entries)" ]; then
+    warn "the Unreleased section of CHANGELOG.md is not part of this release. To include it, cancel, remove it in a commit, and add its entries when the editor opens"
+  fi
   [ -z "$dry_run" ] || return 0
 
   info "Running make check and make test"
@@ -185,6 +208,8 @@ cmd_release() {
   run_make test >&2 || die "make test failed"
   require_clean "make check or make test changed files; a release needs a clean tree"
 
+  # In pr mode, CI checks the pull request of a stable release.
+  if [ -n "$pre" ] || [ "$mode" = direct ]; then check_pushed; fi
   export DEVSTD_RELEASING=1
   if [ -n "$pre" ]; then
     release_prerelease "$version" "$yes"

@@ -97,6 +97,8 @@ The Makefile is the common interface to every project, whatever its language.
 
 - **VERSION-5**: A project with no earlier release MUST start at `0.1.0`.
 - **VERSION-6**: Moving from `0.x` to `1.0.0` MUST be an explicit decision.
+- **VERSION-7**: If files of the project contain its version, the commit of a
+  stable release SHOULD update them.
 
 ## 5. Changelog
 
@@ -120,6 +122,8 @@ The Makefile is the common interface to every project, whatever its language.
 - **RELEASE-3**: A release MUST start from a clean working tree in which
   `make check` and `make test` pass.
 - **RELEASE-4**: The tool MUST ask for confirmation before it pushes.
+- **RELEASE-8**: The commits that a release includes SHOULD have passed CI
+  before it is published. The release commit itself is exempt.
 
 ### Prereleases
 
@@ -147,6 +151,10 @@ The Makefile is the common interface to every project, whatever its language.
   does not depend on the CI provider.
 - **ENFORCE-4**: A project MAY use `warn` mode, which reports violations without
   blocking, while it migrates. Full compliance requires `strict` mode.
+- **ENFORCE-5**: The server SHOULD protect the main branch from force pushes and
+  deletion, require CI to pass before a pull request is merged, and prevent
+  version tags from being moved or deleted. Local hooks cannot guarantee it,
+  because `--no-verify` skips them.
 
 ## 8. Adoption
 

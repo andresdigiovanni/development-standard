@@ -43,6 +43,40 @@ load helper
   [ "$(cat .github/workflows/ci.yml)" = "name: Mine" ]
 }
 
+@test "init warns about earlier ways to release" {
+  mkdir -p .github/workflows
+  printf '# git push\nrun: gh release create "$TAG" --verify-tag\n' >.github/workflows/publish.yml
+  printf 'run: git push origin main\n' >.github/workflows/release.yml
+  printf '# Changelog\n\n## [Unreleased]\n\n### Added\n\n- a\n\n## [1.0.0]\n' >CHANGELOG.md
+  printf '{\n  "version": "1.0.0"\n}\n' >package.json
+  run "$DEVSTD" init --dry-run
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  contains "conflicts with make release: .github/workflows/release.yml"
+  [[ $output != *publish.yml* ]]
+  contains "Unreleased section"
+  contains "    package.json"
+}
+
+@test "init does not warn in a project without earlier releases" {
+  printf '# Changelog\n\n## [Unreleased]\n\n### Added\n\n## [1.0.0]\n\n- a\n' >CHANGELOG.md
+  echo '{"private": true}' >package.json
+  run "$DEVSTD" init --ci github
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  [[ $output != *warning:* && $output != *VERSION-7* ]] || { echo "$output"; return 1; }
+}
+
+@test "doctor reports version files that no command updates" {
+  adopt --ci github
+  mkdir crate && printf '[package]\nversion = "1.0.0"\n' >crate/Cargo.toml
+  run .standard/bin/devstd doctor
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  contains VERSION-7
+  contains "    crate/Cargo.toml"
+  set_config version_command true
+  run .standard/bin/devstd doctor
+  [[ $output != *VERSION-7* ]]
+}
+
 @test "init runs once" {
   adopt
   run "$DEVSTD" init

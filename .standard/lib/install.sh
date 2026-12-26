@@ -47,6 +47,8 @@ cmd_init() {
   if plan "create .standard/config"; then
     print_config "$mode" "$main" "$release_mode" >.standard/config
   fi
+  # Before the project gets the files of the standard.
+  report_conflicts
   install_makefile
   install_template CHANGELOG.md CHANGELOG.md
   install_template AGENTS.md AGENTS.md
@@ -72,6 +74,30 @@ cmd_init() {
   info "  2. Review and commit the new files"
   info "  3. Run '.standard/bin/devstd doctor' to see what is missing"
   info "Everyone else who clones the project has to run 'make setup' once"
+}
+
+# Warn about what the project already has and "make release" would not handle.
+report_conflicts() {
+  local file files=''
+  check_version_files
+  [ -z "$(unreleased_entries)" ] ||
+    warn "the Unreleased section of CHANGELOG.md will stay unpublished: make release generates its entries from the commits"
+  for file in .github/workflows/*.yml .github/workflows/*.yaml bitbucket-pipelines.yml .gitlab-ci.yml; do
+    if makes_releases "$file"; then files="$files $file"; fi
+  done
+  for file in .releaserc* release.config.* release-please-config.json .changeset; do
+    if [ -e "$file" ]; then files="$files $file"; fi
+  done
+  [ -z "$files" ] ||
+    warn "these files may push commits or create releases by themselves, which conflicts with make release:$files"
+}
+
+# A guess. "gh release create --verify-tag" only publishes an existing tag.
+makes_releases() { # CI_FILE
+  [ -f "$1" ] || return 1
+  grep -vE '^[[:space:]]*#' "$1" |
+    grep -E 'git push|gh release create|semantic-release|release-please|release-plz|changesets/action' |
+    grep -qv -e --verify-tag
 }
 
 detect_main() {

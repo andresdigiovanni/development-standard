@@ -54,6 +54,28 @@ tag() { git tag -a "$1" -m "$1"; }
   [ "$(git tag -l --format='%(contents)' v2.0.0 | grep -c 'Then run setup')" -eq 1 ]
 }
 
+@test "release warns about commits that were not pushed" {
+  adopt
+  commit "feat: a" "fix: b"
+  run release
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  contains "RELEASE-8 2 commit(s) are not in origin"
+  commit "feat: c" && git push -q
+  run release
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  [[ $output != *RELEASE-8* ]]
+}
+
+@test "release warns about an Unreleased section, but keeps it" {
+  adopt
+  printf '# Changelog\n\n## [Unreleased]\n\n- mine\n' >CHANGELOG.md
+  git add . && git commit -qm "feat: a"
+  run release
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  contains "Unreleased section"
+  grep -q '^- mine' CHANGELOG.md
+}
+
 @test "versions are compared as numbers and old tags may lack the v" {
   adopt
   git tag 1.9.0 HEAD~1 && git tag 1.10.0 HEAD~1

@@ -80,6 +80,10 @@ the changelog entry in your editor and asks before it pushes anything.
 Set `version_command` to update files such as `package.json`. Prereleases only
 create a tag, so they do not run it.
 
+`make release` runs the checks on your computer and warns if there are commits
+that were never pushed, but it does not ask your provider for the result of CI.
+Look at it before you release.
+
 ## Settings
 
 They are in `.standard/config`, with a comment on each one. To migrate a project
@@ -106,8 +110,16 @@ fetch the full history and run:
 .standard/bin/devstd ci --base <target branch or commit>
 ```
 
-To make the checks mandatory, require them in the branch protection settings of
-your provider.
+### Protect the repository
+
+Anyone can skip the hooks with `--no-verify`, so set these rules in your
+provider:
+
+- Main branch: block force pushes and deletion, and require CI to pass.
+- Tags `v*`: block updates and deletion, but allow their creation.
+
+If the main branch requires pull requests or CI, `make release` cannot push to
+it: set `release_mode=pr`.
 
 ## Badge
 
