@@ -1,5 +1,7 @@
 # development-standard
 
+[![development-standard](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fraw.githubusercontent.com%2Fandresdigiovanni%2Fdevelopment-standard%2Fmain%2F.standard%2FVERSION&search=(.%2B)&replace=v%241&label=development-standard&color=brightgreen)](https://github.com/andresdigiovanni/development-standard)
+
 Install a development standard in any Git repository, whatever its language or
 CI provider: conventional commits, semantic versions, a generated changelog and
 the same `make` targets in every project.
@@ -98,8 +100,12 @@ your provider.
 
 ## Badge
 
+It shows the version of the standard that the project follows, read from
+`.standard/VERSION`. Replace `OWNER`, `REPO` and, if needed, `main`. The
+repository has to be public:
+
 ```md
-[![development-standard](https://img.shields.io/badge/development--standard-compliant-brightgreen)](https://github.com/andresdigiovanni/development-standard)
+[![development-standard](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fraw.githubusercontent.com%2FOWNER%2FREPO%2Fmain%2F.standard%2FVERSION&search=(.%2B)&replace=v%241&label=development-standard&color=brightgreen)](https://github.com/andresdigiovanni/development-standard)
 ```
 
 ## Development
