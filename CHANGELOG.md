@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.3.0 - 2026-12-26
+
+### Features
+
+- run the tests only in CI, not before a push (9e74993)
+
 ## v0.2.0 - 2026-12-25
 
 ### Features
