@@ -153,8 +153,13 @@ Adapt `build` to your project: this example expects `make build` to leave in
 remove that job, the download step and `dist/*`.
 
 - Only the job that creates the release can write to the repository. `build` runs
-  code from your dependencies, so it should not have that permission.
+  code from your dependencies, so it should not have that permission. The same
+  goes for signing keys and `id-token: write`: keep them out of `build`.
 - Test on every system that you publish for, before the release is created.
+- The workflow only starts with a tag, so try it with `make release PRE=rc` before
+  the first stable release. It is a real prerelease: its tag must not be moved or
+  deleted. It does not run `version_command`, so your files keep the earlier
+  version.
 
 ## Settings
 
@@ -183,6 +188,10 @@ and run:
 ```sh
 .standard/bin/devstd ci --base <target branch or commit>
 ```
+
+`devstd ci` runs `make check` and `make test`. Add your own checks to those
+targets, not as separate steps of the workflow: otherwise they can pass on your
+computer and fail in CI.
 
 ### Protect the repository
 
@@ -215,6 +224,7 @@ make setup
 make check
 make test
 make test-bash3   # Bash 3.2 in Docker
+make ci           # the checks of CI on Linux, with Bash 3.2 too
 ```
 
 `make check` and `make test` use ShellCheck and Bats, or Docker and npx if they
