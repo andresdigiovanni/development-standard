@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.4.0 - 2026-12-26
+
+### Features
+
+- name the GitHub workflow ci.yml (08fd4ca)
+
 ## v0.3.0 - 2026-12-26
 
 ### Features
