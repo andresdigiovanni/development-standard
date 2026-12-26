@@ -64,6 +64,10 @@ test:
 The hooks do not run `make test`, which can be slow: CI always does. To also run
 it on every commit, set `test_on_commit=true`.
 
+`pre-commit` runs `make check` on the files in your folder, not on what is
+staged. If you stage only part of your changes, it can pass thanks to the rest.
+CI checks what was really committed.
+
 The secret check only knows common key formats, so it does not replace a
 dedicated scanner.
 
@@ -83,6 +87,41 @@ create a tag, so they do not run it.
 `make release` runs the checks on your computer and warns if there are commits
 that were never pushed, but it does not ask your provider for the result of CI.
 Look at it before you release.
+
+### Publish from the tag
+
+To build and publish something with each release, add a workflow that starts when
+the tag is pushed. It must not create tags or push commits, because
+`make release` already does. The tag message contains the release notes. On
+GitHub, for example, in `.github/workflows/release.yml`:
+
+```yaml
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # Build and test here.
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          # Before v6.0.2, actions/checkout loses the message of the tag.
+          git fetch --force --depth 1 origin "refs/tags/$TAG:refs/tags/$TAG"
+          git tag --list --format='%(contents:body)' "$TAG" >notes.md
+          case $TAG in *-*) prerelease=true ;; *) prerelease=false ;; esac
+          gh release create "$TAG" --verify-tag --title "$TAG" --notes-file notes.md --prerelease="$prerelease"
+```
 
 ## Settings
 
