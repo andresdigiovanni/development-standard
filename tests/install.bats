@@ -4,7 +4,7 @@ load helper
   run "$DEVSTD" init --ci github
   [ "$status" -eq 0 ] || { echo "$output"; return 1; }
   [ -f .standard/STANDARD.md ] && [ ! -L .standard/STANDARD.md ]
-  grep -q 'branches: \["main"\]' .github/workflows/standard.yml
+  grep -q 'branches: \["main"\]' .github/workflows/ci.yml
   run make check
   [ "$status" -ne 0 ]
   contains "Define the check target"
@@ -32,6 +32,15 @@ load helper
   run make -s setup
   contains "Git hooks installed"
   contains "my setup"
+}
+
+@test "init keeps an existing CI workflow and explains how to integrate it" {
+  mkdir -p .github/workflows
+  echo "name: Mine" >.github/workflows/ci.yml
+  run "$DEVSTD" init --ci github
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  contains "add this command to it: .standard/bin/devstd ci"
+  [ "$(cat .github/workflows/ci.yml)" = "name: Mine" ]
 }
 
 @test "init runs once" {

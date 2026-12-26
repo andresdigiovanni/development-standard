@@ -87,7 +87,11 @@ gradually, install with `--mode warn`, which reports without blocking.
 
 ## CI
 
-The installer adds a workflow for GitHub or Bitbucket, according to your remote.
+The installer adds `.github/workflows/ci.yml` or `bitbucket-pipelines.yml`,
+according to your remote. If the file already exists, it is not changed: add
+`.standard/bin/devstd ci` to it, with the full history (`fetch-depth: 0` on
+GitHub).
+
 Use `--ci github`, `--ci bitbucket` or `--ci none` to choose. With any other provider,
 fetch the full history and run:
 
