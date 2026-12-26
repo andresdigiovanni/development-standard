@@ -221,7 +221,10 @@ cmd_update() {
     ref=v$ref
   fi
   tmp=$(mktemp -d)
-  git -c advice.detachedHead=false clone --quiet --depth 1 --branch "$ref" -- "$from" "$tmp/tool" ||
+  # Not clone --branch, which warns that an annotated tag "is not a commit".
+  { git clone --quiet --depth 1 --no-checkout -- "$from" "$tmp/tool" &&
+    git -C "$tmp/tool" fetch --quiet --depth 1 origin "$ref" &&
+    git -C "$tmp/tool" checkout --quiet --detach FETCH_HEAD; } ||
     die "could not download $ref from $from"
   [ -x "$tmp/tool/.standard/bin/devstd" ] || die "$from does not contain the tool"
   # The new version installs itself, because it knows its own files.

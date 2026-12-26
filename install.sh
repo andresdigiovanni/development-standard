@@ -28,7 +28,10 @@ main() {
 
   trap cleanup EXIT
   TEMP=$(mktemp -d)
-  git -c advice.detachedHead=false clone --quiet --depth 1 --branch "$ref" -- "$source" "$TEMP/tool" ||
+  # Not clone --branch, which warns that an annotated tag "is not a commit".
+  { git clone --quiet --depth 1 --no-checkout -- "$source" "$TEMP/tool" &&
+    git -C "$TEMP/tool" fetch --quiet --depth 1 origin "$ref" &&
+    git -C "$TEMP/tool" checkout --quiet --detach FETCH_HEAD; } ||
     fail "could not download $ref from $source"
   "$TEMP/tool/.standard/bin/devstd" init "$@"
 }

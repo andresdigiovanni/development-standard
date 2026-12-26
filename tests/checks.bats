@@ -70,6 +70,19 @@ load helper
   contains "make test failed"
 }
 
+@test "CI fails if make test modifies tracked files, but not if they were already modified" {
+  adopt
+  echo dirty >>old.txt
+  run .standard/bin/devstd ci
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  sed 's/@test ! -e broken/@echo more >>old.txt; touch new.txt/' Makefile >m && cat m >Makefile && rm m
+  run .standard/bin/devstd ci
+  [ "$status" -ne 0 ]
+  contains "MAKE-4 make test must not"
+  contains "    old.txt"
+  [[ $output != *"make check must not"* ]]
+}
+
 @test "project tests do not inherit the Git variables of the hook" {
   adopt
   sed 's/@echo ok/@test -z "$$GIT_INDEX_FILE$$GIT_DIR"/' Makefile >m && cat m >Makefile && rm m && git add .

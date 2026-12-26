@@ -42,6 +42,18 @@ tag() { git tag -a "$1" -m "$1"; }
   grep -q "new format" CHANGELOG.md
 }
 
+@test "a breaking change note keeps all its lines, up to the next footer" {
+  adopt
+  tag v1.0.0
+  commit "feat!: a"$'\n\n'"BREAKING CHANGE: rename the file"$'\n'"and the setting."$'\n\n'"Then run setup."$'\n\n'"Refs: 123"
+  release
+  [ "$(sed -n '/^- a (/,$p' CHANGELOG.md | tail -n +2)" = "  rename the file
+  and the setting.
+
+  Then run setup." ] || { cat CHANGELOG.md; return 1; }
+  [ "$(git tag -l --format='%(contents)' v2.0.0 | grep -c 'Then run setup')" -eq 1 ]
+}
+
 @test "versions are compared as numbers and old tags may lack the v" {
   adopt
   git tag 1.9.0 HEAD~1 && git tag 1.10.0 HEAD~1

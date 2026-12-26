@@ -87,10 +87,11 @@ load helper
   git add . && git commit -qm "chore: settings"
   # A copy of the source, because the real one may have no commits or tags.
   mkdir ../source && cp -RP "$SOURCE_ROOT/.standard" "$SOURCE_ROOT/STANDARD.md" ../source/
-  (cd ../source && echo 9.9.9 >.standard/VERSION && git init -q && git add . && git commit -qm "feat: a" && git tag v9.9.9)
+  (cd ../source && echo 9.9.9 >.standard/VERSION && git init -q && git add . && git commit -qm "feat: a" && git tag -a v9.9.9 -m x)
   run .standard/bin/devstd update --from ../source
   [ "$status" -eq 0 ] || { echo "$output"; return 1; }
   contains "from 0.0.1 to 9.9.9"
+  [[ $output != *v9.9.9* ]] || { echo "$output"; return 1; }
   grep -q max_file_size_mb=9 .standard/config
   [ ! -e .standard/lib/obsolete.sh ]
 }
@@ -127,7 +128,7 @@ load helper
     cd ../source && git init -q
     for version in 1.9.0 1.10.0; do
       echo "$version" >.standard/VERSION
-      git add . && git commit -qm "feat: $version" && git tag "v$version"
+      git add . && git commit -qm "feat: $version" && git tag -a "v$version" -m x
     done
     echo unreleased >.standard/VERSION && git commit -qam "feat: next"
   )
@@ -135,6 +136,7 @@ load helper
   run bash -s -- --dry-run <"$SOURCE_ROOT/install.sh"
   [ "$status" -eq 0 ] || { echo "$output"; return 1; }
   [ -z "$(git status --porcelain)" ] && [ ! -e .git/hooks/commit-msg ]
+  [[ $output != *v1.10.0* ]] || { echo "$output"; return 1; }
 
   run bash -s -- --mode warn <"$SOURCE_ROOT/install.sh"
   [ "$status" -eq 0 ] || { echo "$output"; return 1; }

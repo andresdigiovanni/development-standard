@@ -6,7 +6,7 @@ HEADING_RE='^## v((0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)) - [0-9]{4}-
 
 # Set BUMP and NOTES from a list of revisions.
 collect_notes() { # REVISION...
-  local record hash entry skipped=0
+  local record hash entry line skipped=0
   local breaking='' features='' fixes='' perf='' reverts=''
   BUMP=none NOTES=''
   while IFS= read -r -d '' record; do
@@ -18,7 +18,10 @@ collect_notes() { # REVISION...
     entry="- ${C_SCOPE:+**$C_SCOPE:** }$C_DESC ($hash)"$'\n'
     case $C_BUMP in
       major)
-        [ -z "$C_NOTE" ] || entry=$entry"  $C_NOTE"$'\n'
+        if [ -n "$C_NOTE" ]; then
+          # Indented, so that every line belongs to the list item.
+          while IFS= read -r line; do entry=$entry${line:+  $line}$'\n'; done <<<"$C_NOTE"
+        fi
         breaking=$breaking$entry
         BUMP=major
         continue
