@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.7.0 - 2026-12-26
+
+### Features
+
+- detect app.json and version files that a release misses (6be82da)
+- add devstd add-ci to add the CI after installing (d2b2fff)
+
+### Fixes
+
+- say where to install dependencies in the Bitbucket template (77236a8)
+
 ## v0.6.0 - 2026-12-26
 
 ### Features
