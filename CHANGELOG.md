@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.6.0 - 2026-12-26
+
+### Features
+
+- remind in doctor that server protection is not checked (a1c73b4)
+
 ## v0.5.0 - 2026-12-26
 
 ### Features
