@@ -106,6 +106,7 @@ load helper
   adopt --ci github
   run .standard/bin/devstd doctor
   [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  contains "ENFORCE-5"
   rm -r .github CHANGELOG.md
   run .standard/bin/devstd doctor
   [ "$status" -ne 0 ]

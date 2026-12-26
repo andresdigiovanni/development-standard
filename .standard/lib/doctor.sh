@@ -64,6 +64,10 @@ cmd_doctor() {
     violation ENFORCE-2 "no known CI file runs: .standard/bin/devstd ci"
   fi
 
+  if has_remote; then
+    notice ENFORCE-5 "not checked: protect $(config main_branch main) and the v* tags in the settings of your provider"
+  fi
+
   if [ "$(config mode strict)" = strict ]; then
     pass ENFORCE-4 "strict mode"
   else
