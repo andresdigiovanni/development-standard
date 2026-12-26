@@ -43,6 +43,34 @@ load helper
   [ "$(cat .github/workflows/ci.yml)" = "name: Mine" ]
 }
 
+@test "add-ci adds the CI file that init could not choose" {
+  adopt --main trunk
+  run .standard/bin/devstd doctor
+  contains "devstd add-ci"
+  run .standard/bin/devstd add-ci
+  [ "$status" -ne 0 ]
+  contains "add-ci github"
+  git remote set-url origin git@bitbucket.org:me/project.git
+  run .standard/bin/devstd add-ci
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  grep -q '"trunk":' bitbucket-pipelines.yml
+  run .standard/bin/devstd add-ci github
+  [ "$status" -eq 0 ]
+  grep -q 'branches: \["trunk"\]' .github/workflows/ci.yml
+  run .standard/bin/devstd add-ci gitlab
+  [ "$status" -ne 0 ]
+}
+
+@test "init warns when it cannot choose the CI" {
+  run "$DEVSTD" init
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  contains "warning: no CI file added"
+  contains "4. Add the CI"
+  rm -rf .standard
+  run "$DEVSTD" init --ci none
+  [[ $output != *"warning: no CI"* && $output != *"4. Add"* ]]
+}
+
 @test "init warns about earlier ways to release" {
   mkdir -p .github/workflows
   printf '# git push\nrun: gh release create "$TAG" --verify-tag\n' >.github/workflows/publish.yml

@@ -52,6 +52,7 @@ test:
 | `make release TO=1.0.0` | Release a specific version |
 | `make publish` | Tag a release that was merged through a pull request |
 | `.standard/bin/devstd doctor` | See which rules the project follows |
+| `.standard/bin/devstd add-ci` | Add the CI file, if the installer did not |
 | `.standard/bin/devstd update` | Update the tool |
 | `.standard/bin/devstd uninstall` | Remove the tool |
 
@@ -173,8 +174,10 @@ according to your remote. If the file already exists, it is not changed: add
 `.standard/bin/devstd ci` to it, with the full history (`fetch-depth: 0` on
 GitHub).
 
-Use `--ci github`, `--ci bitbucket` or `--ci none` to choose. With any other provider,
-fetch the full history and run:
+Use `--ci github`, `--ci bitbucket` or `--ci none` to choose. If the project had
+no remote when you installed the tool, add the file later with
+`.standard/bin/devstd add-ci`. With any other provider, fetch the full history
+and run:
 
 ```sh
 .standard/bin/devstd ci --base <target branch or commit>

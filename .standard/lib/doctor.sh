@@ -62,6 +62,7 @@ cmd_doctor() {
     pass ENFORCE-2 "CI runs the checks ($ci)"
   else
     violation ENFORCE-2 "no known CI file runs: .standard/bin/devstd ci"
+    info "    On GitHub or Bitbucket, add it with: .standard/bin/devstd add-ci"
   fi
 
   if has_remote; then

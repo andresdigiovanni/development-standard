@@ -29,6 +29,8 @@ Usage: devstd <command> [options]
   init [--dry-run] [--mode strict|warn] [--release-mode direct|pr]
        [--main BRANCH] [--ci github|bitbucket|none]
                         Adopt the standard in the current repository
+  add-ci [github|bitbucket]
+                        Add the CI file, if init did not
   setup                 Install the Git hooks in this clone
   doctor                Report which rules the project follows
   ci [--base REV]       Run every check; works with any CI provider
@@ -50,6 +52,7 @@ main() {
   [ $# -eq 0 ] || shift
   case $command in
     init) cmd_init "$@" ;;
+    add-ci) cmd_add_ci "$@" ;;
     setup) cmd_setup "$@" ;;
     doctor) cmd_doctor "$@" ;;
     ci) cmd_ci "$@" ;;

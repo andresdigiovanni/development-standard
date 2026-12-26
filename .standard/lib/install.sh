@@ -14,7 +14,7 @@ plan() { # DESCRIPTION: announce a change, and succeed if it has to be made
 }
 
 cmd_init() {
-  local mode=strict release_mode=direct main='' ci=auto url
+  local mode=strict release_mode=direct main='' ci=auto unknown_ci=''
   while [ $# -gt 0 ]; do
     case $1 in
       --dry-run) DRY_RUN=yes; shift ;;
@@ -33,12 +33,8 @@ cmd_init() {
 
   [ -n "$main" ] || main=$(detect_main)
   if [ "$ci" = auto ]; then
-    url=$(git remote get-url origin 2>/dev/null) || url=''
-    case $url in
-      *github.com*) ci=github ;;
-      *bitbucket.org*) ci=bitbucket ;;
-      *) ci=none ;;
-    esac
+    ci=$(detect_ci origin)
+    [ "$ci" != none ] || unknown_ci=yes
   fi
 
   if [ "$DEVSTD_HOME" != "$(pwd -P)/.standard" ] && plan "copy the tool to .standard/"; then
@@ -53,14 +49,11 @@ cmd_init() {
   install_template CHANGELOG.md CHANGELOG.md
   install_template AGENTS.md AGENTS.md
   install_template editorconfig .editorconfig
-  case $ci in
-    github)
-      install_template pull_request_template.md .github/pull_request_template.md
-      install_template github.yml .github/workflows/ci.yml "$main"
-      ;;
-    bitbucket) install_template bitbucket.yml bitbucket-pipelines.yml "$main" ;;
-    none) info "no CI file added; in your provider, run: .standard/bin/devstd ci" ;;
-  esac
+  if [ -n "$unknown_ci" ]; then
+    warn "no CI file added: the remote origin is missing or its provider is not known"
+  else
+    install_ci "$ci" "$main"
+  fi
   if plan "install the Git hooks in this clone"; then
     # In a subshell: existing hooks must not stop the installation.
     (cmd_setup) || warn "the rest is installed; run make setup once the hooks are integrated"
@@ -73,7 +66,39 @@ cmd_init() {
   info "  1. Make sure that 'make check' and 'make test' work"
   info "  2. Review and commit the new files"
   info "  3. Run '.standard/bin/devstd doctor' to see what is missing"
+  [ -z "$unknown_ci" ] ||
+    info "  4. Add the CI: '.standard/bin/devstd add-ci github' or 'bitbucket'. In any other provider, run '.standard/bin/devstd ci'"
   info "Everyone else who clones the project has to run 'make setup' once"
+}
+
+cmd_add_ci() {
+  local ci=${1:-}
+  [ $# -le 1 ] || die "unknown option: $2"
+  case $ci in '' | github | bitbucket) ;; *) die "the provider must be github or bitbucket" ;; esac
+  require_project
+  [ -n "$ci" ] || ci=$(detect_ci "$(config remote origin)")
+  [ "$ci" != none ] ||
+    die "the provider of the remote is not known; use add-ci github or add-ci bitbucket. In any other provider, run: .standard/bin/devstd ci"
+  install_ci "$ci" "$(config main_branch main)"
+}
+
+detect_ci() { # REMOTE
+  case $(git remote get-url "$1" 2>/dev/null || true) in
+    *github.com*) echo github ;;
+    *bitbucket.org*) echo bitbucket ;;
+    *) echo none ;;
+  esac
+}
+
+install_ci() { # PROVIDER MAIN_BRANCH
+  case $1 in
+    github)
+      install_template pull_request_template.md .github/pull_request_template.md
+      install_template github.yml .github/workflows/ci.yml "$2"
+      ;;
+    bitbucket) install_template bitbucket.yml bitbucket-pipelines.yml "$2" ;;
+    none) info "no CI file added; in your provider, run: .standard/bin/devstd ci" ;;
+  esac
 }
 
 # Warn about what the project already has and "make release" would not handle.
