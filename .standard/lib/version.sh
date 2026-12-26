@@ -27,24 +27,27 @@ last_stable_tag() {
     sort -t. -k1,1n -k2,2n -k3,3n | tail -n 1 | cut -d' ' -f2
 }
 
-# Print the known manifests that contain a version.
-version_files() {
+# Print the known manifests that contain a version. With a version, only those
+# that do not contain that version.
+version_files() { # VERSION_OR_EMPTY
   local file pattern
   while IFS= read -r -d '' file; do
     case /$file in
       */test/* | */tests/* | */fixtures/* | */examples/* | */vendor/* | */node_modules/*) continue ;;
-      */package.json) pattern='^[[:space:]]*"version"[[:space:]]*:' ;;
+      */package.json | */app.json) pattern='^[[:space:]]*"version"[[:space:]]*:' ;;
       */Cargo.toml | */pyproject.toml) pattern='^version[[:space:]]*=' ;;
       *) continue ;;
     esac
-    ! grep -qsE "$pattern" "$file" || printf '%s\n' "$file"
+    grep -qsE "$pattern" "$file" || continue
+    if [ -n "$1" ] && grep -qE "${pattern}[[:space:]]*[\"']${1//./\\.}[\"']" "$file"; then continue; fi
+    printf '%s\n' "$file"
   done < <(git ls-files -z --cached --others --exclude-standard)
 }
 
 check_version_files() {
   local files
   [ -z "$(config version_command)" ] || return 0
-  files=$(version_files)
+  files=$(version_files "")
   [ -n "$files" ] || return 0
   notice VERSION-7 "make release will not update the version in these files:"
   printf '%s\n' "$files" | sed 's/^/    /' >&2

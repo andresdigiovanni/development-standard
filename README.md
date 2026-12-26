@@ -82,8 +82,9 @@ the changelog entry in your editor and asks before it pushes anything.
 - With `release_mode=pr`, for protected branches, it pushes `release/vX.Y.Z`.
   Merge it through a pull request and run `make publish`.
 
-Set `version_command` to update files such as `package.json`. Prereleases only
-create a tag, so they do not run it.
+Set `version_command` to update files such as `package.json` or the `app.json` of
+Expo. If one of them does not get the new version, `make release` tells you and
+asks before it commits. Prereleases only create a tag, so they do not run it.
 
 `make release` runs the checks on your computer and warns if there are commits
 that were never pushed, but it does not ask your provider for the result of CI.

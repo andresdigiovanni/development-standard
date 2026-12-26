@@ -264,7 +264,7 @@ push_tag() { # TAG [BRANCH]
 }
 
 release_stable() { # VERSION MODE YES
-  local version=$1 mode=$2 yes=$3 file main branch command question
+  local version=$1 mode=$2 yes=$3 file main branch command question stale
   main=$(config main_branch main)
   branch=release/v$version
   if [ "$mode" = pr ]; then
@@ -291,6 +291,14 @@ release_stable() { # VERSION MODE YES
   if [ -n "$command" ]; then
     DEVSTD_VERSION=$version bash -c "$command" >&2 ||
       die "version_command failed; the changes are not committed (see git status)"
+    # "true" means that the files are not meant to have the version.
+    [ "$command" = true ] || stale=$(version_files "$version")
+    if [ -n "${stale:-}" ]; then
+      notice VERSION-7 "version_command did not write $version to these files:"
+      printf '%s\n' "$stale" | sed 's/^/    /' >&2
+      [ -n "$yes" ] || confirm "Release v$version anyway?" ||
+        die "cancelled; the changes are not committed (see git status)"
+    fi
   fi
   # The tree was clean, so every change belongs to the release.
   git add -A

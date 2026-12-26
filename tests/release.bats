@@ -218,6 +218,32 @@ Intro.
   [ "$(git show v0.1.0:version.txt)" = 0.1.0 ]
 }
 
+@test "release asks when version_command misses a file" {
+  adopt
+  printf '{\n  "version": "0.0.0"\n}\n' >package.json
+  printf '{\n  "expo": {\n    "version": "0.0.0"\n  }\n}\n' >app.json
+  printf 'version = "0.0.0"\n' >Cargo.toml
+  update='for f in package.json Cargo.toml; do sed "s/[0-9.]*[.][0-9.]*/$DEVSTD_VERSION/" $f >t; cat t >$f; rm t; done'
+  set_config version_command "$update"
+  git add . && git commit -qm "feat: a"
+  before=$(git rev-parse HEAD)
+  run .standard/bin/devstd release <<<y
+  [ "$status" -ne 0 ]
+  contains "    app.json"
+  [[ $output != *"    package.json"* && $output != *"    Cargo.toml"* ]] || { echo "$output"; return 1; }
+  [ "$(git rev-parse HEAD)" = "$before" ] && [ -z "$(git tag)" ]
+
+  git restore .
+  run release
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  contains VERSION-7
+  set_config version_command true
+  git commit -qam "fix: b"
+  run release
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  [[ $output != *VERSION-7* ]]
+}
+
 @test "a project without a remote can release" {
   adopt
   git remote remove origin
