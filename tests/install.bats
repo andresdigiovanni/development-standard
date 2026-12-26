@@ -91,9 +91,37 @@ load helper
   run .standard/bin/devstd update --from ../source
   [ "$status" -eq 0 ] || { echo "$output"; return 1; }
   contains "from 0.0.1 to 9.9.9"
-  [[ $output != *v9.9.9* ]] || { echo "$output"; return 1; }
+  [[ $output != *refs/tags* ]] || { echo "$output"; return 1; }
   grep -q max_file_size_mb=9 .standard/config
   [ ! -e .standard/lib/obsolete.sh ]
+}
+
+@test "update shows the new changelog entries and settings" {
+  adopt
+  echo 0.9.0 >.standard/VERSION
+  sed -e '/^max_file_size_mb=/d' -e 's/^# Files larger.*/# Old comment./' .standard/config >c && cat c >.standard/config && rm c
+  set_config version_command "echo mine"
+  git add . && git commit -qm "chore: settings"
+  mkdir ../source && cp -RP "$SOURCE_ROOT/.standard" "$SOURCE_ROOT/STANDARD.md" ../source/
+  (
+    cd ../source && echo 0.11.0 >.standard/VERSION
+    printf '# Changelog\n\n## v0.11.0 - 2026-01-03\n\n### Breaking changes\n\n- eleven\n  Rename it.\n\n## v0.10.0 - 2026-01-02\n\n- ten\n\n## v0.9.0 - 2026-01-01\n\n- nine\n' >CHANGELOG.md
+    git init -q && git add . && git commit -qm "feat: a" && git tag -a v0.11.0 -m x
+  )
+  run .standard/bin/devstd update --from ../source
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  contains "  Rename it."
+  contains "- ten"
+  [[ $output != *"- nine"* ]]
+  contains "follow their notes"
+  contains "  max_file_size_mb="
+  contains "  # Files larger than"
+  [[ $output != *"  version_command="* ]]
+
+  git add . && git commit -qm "build: update"
+  run .standard/bin/devstd update --from ../source
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  [[ $output != *"- eleven"* ]]
 }
 
 @test "uninstall restores the Makefile and removes the hooks" {
@@ -136,7 +164,7 @@ load helper
   run bash -s -- --dry-run <"$SOURCE_ROOT/install.sh"
   [ "$status" -eq 0 ] || { echo "$output"; return 1; }
   [ -z "$(git status --porcelain)" ] && [ ! -e .git/hooks/commit-msg ]
-  [[ $output != *v1.10.0* ]] || { echo "$output"; return 1; }
+  [[ $output != *refs/tags* ]] || { echo "$output"; return 1; }
 
   run bash -s -- --mode warn <"$SOURCE_ROOT/install.sh"
   [ "$status" -eq 0 ] || { echo "$output"; return 1; }

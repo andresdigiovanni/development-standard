@@ -85,6 +85,13 @@ create a tag, so they do not run it.
 They are in `.standard/config`, with a comment on each one. To migrate a project
 gradually, install with `--mode warn`, which reports without blocking.
 
+## Update
+
+`.standard/bin/devstd update` replaces the tool with its latest release and
+changes nothing else. It shows the changelog since your version, with the manual
+steps of any breaking change, and the settings and comments that your
+`.standard/config` lacks.
+
 ## CI
 
 The installer adds `.github/workflows/ci.yml` or `bitbucket-pipelines.yml`,

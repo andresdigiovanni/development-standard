@@ -45,7 +45,7 @@ cmd_init() {
     copy_tool .standard
   fi
   if plan "create .standard/config"; then
-    write_config "$mode" "$main" "$release_mode"
+    print_config "$mode" "$main" "$release_mode" >.standard/config
   fi
   install_makefile
   install_template CHANGELOG.md CHANGELOG.md
@@ -96,11 +96,11 @@ copy_tool() { # DESTINATION
   done
 }
 
-write_config() { # MODE MAIN RELEASE_MODE
+print_config() { # MODE MAIN RELEASE_MODE
   local source adopted
   source=$(git -C "$DEVSTD_HOME" remote get-url origin 2>/dev/null) || source=''
   adopted=$(resolve_commit HEAD) || adopted=''
-  cat >.standard/config <<CONFIG
+  cat <<CONFIG
 # Settings of development-standard, as key=value. "devstd update" keeps this file.
 
 # strict blocks on violations; warn only reports them.
@@ -246,7 +246,57 @@ cmd_sync() {
   mv .standard .standard.old
   mv .standard.new .standard
   rm -rf ./.standard.old
-  info "Updated from $old to $(cat .standard/VERSION). Review the changes with git diff"
+  info "Updated from $old to $(cat .standard/VERSION)"
+  report_update "$old"
+  info "Review the changes with git diff"
+}
+
+# Tell what is new, and what "update" leaves to the project.
+report_update() { # OLD_VERSION
+  local changes lines
+  changes=$(changes_since "$1")
+  if [ -n "$changes" ]; then
+    info ""
+    info "$changes"
+    info ""
+  fi
+  lines=$(new_config_lines)
+  if [ -n "$lines" ]; then
+    info "Your .standard/config was kept. The one of this version also has these lines:"
+    info "$lines"
+    info ""
+  fi
+  case $changes in
+    *'### Breaking changes'*) warn "there are breaking changes; follow their notes above" ;;
+  esac
+}
+
+# Print the changelog entries of the tool that are newer than a version.
+changes_since() { # VERSION
+  local line show=''
+  if ! is_stable_version "$1" || [ ! -f "$DEVSTD_HOME/../CHANGELOG.md" ]; then return 0; fi
+  while IFS= read -r line || [ -n "$line" ]; do
+    if [[ $line =~ $HEADING_RE ]]; then
+      show=''
+      ! version_gt "${BASH_REMATCH[1]}" "$1" || show=yes
+    fi
+    [ -z "$show" ] || printf '%s\n' "$line"
+  done <"$DEVSTD_HOME/../CHANGELOG.md" | git stripspace
+}
+
+# Print the settings and comments that .standard/config lacks. Values are the
+# project's own, so they are not compared.
+new_config_lines() {
+  local line known
+  known=$(sed 's/^\([a-z_]*=\).*/\1/' .standard/config)
+  print_config strict main direct | while IFS= read -r line; do
+    case $line in
+      '') continue ;;
+      '#'*) ;;
+      *) line=${line%%=*}= ;;
+    esac
+    grep -qxF -e "$line" <<<"$known" || printf '  %s\n' "$line"
+  done
 }
 
 cmd_uninstall() {
