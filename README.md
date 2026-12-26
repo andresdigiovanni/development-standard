@@ -103,14 +103,37 @@ on:
     tags: ["v*"]
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  release:
-    runs-on: ubuntu-latest
+  build:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
-      # Build and test here.
+      # Install here whatever your targets need.
+      - run: make test
+      - run: make build
+      # Artifacts lose the executable bit: pack programs in a .tar.gz.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist-${{ matrix.os }}
+          path: dist/
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
       - name: Create the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -120,8 +143,16 @@ jobs:
           git fetch --force --depth 1 origin "refs/tags/$TAG:refs/tags/$TAG"
           git tag --list --format='%(contents:body)' "$TAG" >notes.md
           case $TAG in *-*) prerelease=true ;; *) prerelease=false ;; esac
-          gh release create "$TAG" --verify-tag --title "$TAG" --notes-file notes.md --prerelease="$prerelease"
+          gh release create "$TAG" dist/* --verify-tag --title "$TAG" --notes-file notes.md --prerelease="$prerelease"
 ```
+
+Adapt `build` to your project: this example expects `make build` to leave in
+`dist/` files with a different name on each system. If you publish no files,
+remove that job, the download step and `dist/*`.
+
+- Only the job that creates the release can write to the repository. `build` runs
+  code from your dependencies, so it should not have that permission.
+- Test on every system that you publish for, before the release is created.
 
 ## Settings
 
