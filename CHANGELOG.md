@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.5.0 - 2026-12-26
+
+### Features
+
+- warn about unhandled versions, changelogs and releases (302cb00)
+- show what changed in devstd update (edc1801)
+
+### Fixes
+
+- enforce MAKE-4 in CI and keep whole breaking change notes (70d86e4)
+  If `make check` or `make test` modify tracked files in your project, its CI
+  will fail after updating: make them leave those files unchanged.
+
 ## v0.4.0 - 2026-12-26
 
 ### Features
