@@ -55,15 +55,19 @@ load helper
   contains "make check failed"
 }
 
-@test "a failing make test blocks the push, except in warn mode" {
+@test "a failing make test fails CI but not the push, except in warn mode" {
   adopt
   touch broken && git add . && git commit -qm "feat: a"
   run git push
+  [ "$status" -eq 0 ]
+  [[ $output != *"make test"* ]]
+  run .standard/bin/devstd ci
   [ "$status" -ne 0 ]
   contains "make test failed"
   set_config mode warn
-  run git push
+  run .standard/bin/devstd ci
   [ "$status" -eq 0 ]
+  contains "make test failed"
 }
 
 @test "project tests do not inherit the Git variables of the hook" {

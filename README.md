@@ -57,9 +57,11 @@ test:
 |---|---|
 | `pre-commit` | `make check`, secrets, conflict markers and large files |
 | `commit-msg` | Conventional commit message |
-| `pre-push` | `make test` and tags |
+| `pre-push` | Version tags |
 
-`pre-push` tests your working tree, which can differ from the commits you push.
+The hooks do not run `make test`, which can be slow: CI always does. To also run
+it on every commit, set `test_on_commit=true`.
+
 The secret check only knows common key formats, so it does not replace a
 dedicated scanner.
 
